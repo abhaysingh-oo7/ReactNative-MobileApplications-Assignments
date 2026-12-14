@@ -1,38 +1,34 @@
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
+import { Category } from '../types/category';
 
 export const CATEGORIES: Category[] = [
   {
-    id: 'cat-stationery',
+    id: '2',
     name: 'Lecture Stationery',
-    image: 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'cat-snacks',
+    id: '4',
     name: 'Hostel Snacks',
-    image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'cat-bottles',
+    id: '5',
     name: 'Bottles & Flasks',
-    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'cat-study-gear',
+    id: '6',
     name: 'Study & Desk Gear',
-    image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'cat-room',
+    id: '7',
     name: 'Room Essentials',
-    image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'cat-lab',
+    id: '8',
     name: 'Lab & Exam Kit',
-    image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400&q=80',
+    image: 'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&w=800&q=80',
   },
 ];

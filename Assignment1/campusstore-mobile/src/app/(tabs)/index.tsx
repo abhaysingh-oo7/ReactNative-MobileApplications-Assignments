@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -9,12 +10,59 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import { CategoryCard } from '../../components/CategoryCard';
-import { CATEGORIES, Category } from '../../data/categories';
+import { Category } from '../../types/category';
 
 export default function HomeScreen() {
-  const [searchQuery, setSearchQuery] = useState<string>('');
   const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchCategories() {
+      if (supabaseConfigError || !supabase) {
+        if (isMounted) {
+          setErrorMessage(supabaseConfigError ?? 'Supabase client unavailable.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      setLoading(true);
+      setErrorMessage(null);
+
+      const { data, error } = await supabase
+        .from('category')
+        .select('id, name, image')
+        .order('id', { ascending: true });
+
+      if (!isMounted) return;
+
+      if (error) {
+        setErrorMessage(error.message);
+        setCategories([]);
+      } else {
+        const normalized: Category[] = (data ?? []).map((row) => ({
+          id: String(row.id),
+          name: row.name,
+          image: row.image,
+        }));
+        setCategories(normalized);
+      }
+      setLoading(false);
+    }
+
+    fetchCategories();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleCategoryPress = (category: Category) => {
     router.push({
@@ -25,69 +73,77 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.contentContainer}
-      >
-        {/* Header Row */}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Header */}
         <View style={styles.header}>
-          <View style={styles.titleBlock}>
-            <Text style={styles.appName}>CampusStore</Text>
-            <Text style={styles.tagline}>Ready for your next class</Text>
+          <View>
+            <Text style={styles.brandTitle}>CampusStore</Text>
+            <Text style={styles.subtitle}>Ready for your next class</Text>
           </View>
-          <View style={styles.campusBadge}>
-            <Text style={styles.campusText}>North Campus</Text>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>North Campus</Text>
           </View>
         </View>
 
         {/* Controlled Search Input */}
-        <View style={styles.searchSection}>
-          <View style={styles.searchRow}>
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search notebooks, pens, snacks, bottles..."
-              placeholderTextColor="#64748B"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery.length > 0 && (
-              <Pressable
-                style={styles.clearButton}
-                onPress={() => setSearchQuery('')}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <Text style={styles.clearButtonText}>Clear</Text>
-              </Pressable>
-            )}
-          </View>
-
-          {searchQuery.trim().length > 0 && (
-            <Text style={styles.searchPreview}>
-              Searching for: {searchQuery.trim()}
-            </Text>
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search notebooks, pens, snacks, bottles..."
+            placeholderTextColor="#94A3B8"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              style={styles.clearButton}
+              onPress={() => setSearchQuery('')}
+            >
+              <Text style={styles.clearButtonText}>Clear</Text>
+            </Pressable>
           )}
         </View>
 
-        {/* Shop by Category Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Shop by Category</Text>
-          <Text style={styles.sectionSubtitle}>
-            Browse everyday campus essentials curated for lectures, labs, and
-            hostel life. Select a category below to explore available items.
-          </Text>
-        </View>
+        {searchQuery.length > 0 && (
+          <Text style={styles.searchPreview}>Searching for: {searchQuery}</Text>
+        )}
 
-        {/* 2-Column Data-Driven Category Grid */}
-        <View style={styles.grid}>
-          {CATEGORIES.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              onPress={handleCategoryPress}
-            />
-          ))}
-        </View>
+        {/* Section Intro */}
+        <Text style={styles.sectionTitle}>Shop by Category</Text>
+        <Text style={styles.sectionDescription}>
+          Browse everyday campus essentials curated for lectures, labs, and
+          hostel life. Select a category below to explore available items.
+        </Text>
+
+        {/* Conditional States: Loading, Error, Empty, or Live Grid */}
+        {loading ? (
+          <View style={styles.stateBox}>
+            <ActivityIndicator size="large" color="#1D4ED8" />
+            <Text style={styles.stateText}>Loading campus categories...</Text>
+          </View>
+        ) : errorMessage ? (
+          <View style={[styles.stateBox, styles.errorBox]}>
+            <Text style={styles.errorTitle}>Unable to load categories</Text>
+            <Text style={styles.errorBody}>{errorMessage}</Text>
+          </View>
+        ) : categories.length === 0 ? (
+          <View style={styles.stateBox}>
+            <Text style={styles.stateTitle}>No categories available</Text>
+            <Text style={styles.stateText}>
+              The campus catalogue is currently empty. Check back soon.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                onPress={handleCategoryPress}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -98,10 +154,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
+  scrollContent: {
     padding: 16,
   },
   header: {
@@ -109,86 +162,113 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
-    paddingTop: 8,
   },
-  titleBlock: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  appName: {
+  brandTitle: {
     fontSize: 26,
     fontWeight: '800',
     color: '#0F172A',
   },
-  tagline: {
+  subtitle: {
     fontSize: 14,
     color: '#475569',
     marginTop: 2,
   },
-  campusBadge: {
+  badge: {
     backgroundColor: '#DBEAFE',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 999,
   },
-  campusText: {
+  badgeText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#1D4ED8',
   },
-  searchSection: {
-    marginBottom: 20,
-  },
-  searchRow: {
+  searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
+    marginBottom: 8,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 12,
-    fontSize: 15,
+    height: 44,
+    fontSize: 14,
     color: '#0F172A',
   },
   clearButton: {
+    backgroundColor: '#E2E8F0',
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#F1F5F9',
+    paddingVertical: 5,
     borderRadius: 6,
-    marginLeft: 8,
   },
   clearButtonText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: '#334155',
   },
   searchPreview: {
-    marginTop: 8,
     fontSize: 13,
-    fontWeight: '600',
     color: '#1D4ED8',
-  },
-  section: {
-    marginBottom: 14,
+    fontWeight: '600',
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
     color: '#0F172A',
-    marginBottom: 6,
+    marginTop: 8,
+    marginBottom: 4,
   },
-  sectionSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+  sectionDescription: {
+    fontSize: 13,
+    lineHeight: 19,
     color: '#475569',
+    marginBottom: 16,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+  },
+  stateBox: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  errorBox: {
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
+  },
+  stateTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  stateText: {
+    fontSize: 13,
+    color: '#475569',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  errorTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#B91C1C',
+    marginBottom: 4,
+  },
+  errorBody: {
+    fontSize: 13,
+    color: '#991B1B',
+    textAlign: 'center',
   },
 });

@@ -8,111 +8,168 @@ export type Product = {
 };
 
 export const PRODUCTS: Product[] = [
-  // Lecture Stationery (cat-stationery)
+  // Lecture Stationery (categoryId: '2')
   {
-    id: 'prod-101',
-    categoryId: 'cat-stationery',
-    name: 'Spiral Ruled A4 Notebook (300 Pages)',
-    price: 120,
-    quantity: '1 Unit',
-    image: 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=400&q=80',
-  },
-  {
-    id: 'prod-102',
-    categoryId: 'cat-stationery',
-    name: '0.5mm Smooth Gel Pen Value Pack',
-    price: 85,
-    quantity: 'Pack of 5',
-    image: 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?w=400&q=80',
-  },
-
-  // Hostel Snacks (cat-snacks)
-  {
-    id: 'prod-201',
-    categoryId: 'cat-snacks',
-    name: 'Roasted Masala Makhana Crunch',
+    id: '2',
+    categoryId: '2',
+    name: 'Spiral Ruled Notebook A4',
     price: 65,
-    quantity: '80g Pouch',
-    image: 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=400&q=80',
+    quantity: '200 Pages • Single',
+    image:
+      'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'prod-202',
-    categoryId: 'cat-snacks',
-    name: 'Late-Night Instant Oats & Millet Cup',
+    id: '3',
+    categoryId: '2',
+    name: 'Fine-Tip Gel Pen Pack',
+    price: 55,
+    quantity: 'Pack of 5 • Blue/Black',
+    image:
+      'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '4',
+    categoryId: '2',
+    name: 'Sticky Notes & Index Tabs',
     price: 45,
-    quantity: '70g Cup',
-    image: 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=400&q=80',
+    quantity: '400 Sheets • Neon',
+    image:
+      'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80',
   },
 
-  // Bottles & Flasks (cat-bottles)
+  // Hostel Snacks (categoryId: '4')
   {
-    id: 'prod-301',
-    categoryId: 'cat-bottles',
-    name: 'Insulated Stainless Steel Flask',
-    price: 399,
-    quantity: '750 ml',
-    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&q=80',
+    id: '5',
+    categoryId: '4',
+    name: 'Roasted Masala Makhana',
+    price: 70,
+    quantity: '75 g Pouch',
+    image:
+      'https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'prod-302',
-    categoryId: 'cat-bottles',
-    name: 'BPA-Free Tritan Sipper Bottle',
-    price: 220,
-    quantity: '1 Litre',
-    image: 'https://images.unsplash.com/photo-1523362628745-0c100150b504?w=400&q=80',
+    id: '6',
+    categoryId: '4',
+    name: 'Instant Cup Noodles',
+    price: 50,
+    quantity: '70 g Cup • Masala',
+    image:
+      'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '7',
+    categoryId: '4',
+    name: 'Dark Chocolate Trail Mix',
+    price: 120,
+    quantity: '150 g Pack',
+    image:
+      'https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=800&q=80',
   },
 
-  // Study & Desk Gear (cat-study-gear)
+  // Bottles & Flasks (categoryId: '5')
   {
-    id: 'prod-401',
-    categoryId: 'cat-study-gear',
-    name: 'Rechargeable Clip-On LED Study Lamp',
+    id: '8',
+    categoryId: '5',
+    name: 'Insulated Steel Flask',
     price: 349,
-    quantity: '1 Lamp + USB Cable',
-    image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=400&q=80',
+    quantity: '750 ml • Matte Green',
+    image:
+      'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'prod-402',
-    categoryId: 'cat-study-gear',
+    id: '9',
+    categoryId: '5',
+    name: 'Tritan Sipper Bottle',
+    price: 199,
+    quantity: '1 Litre • Leakproof',
+    image:
+      'https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '10',
+    categoryId: '5',
+    name: 'Double-Wall Coffee Tumbler',
+    price: 249,
+    quantity: '350 ml • Lid Included',
+    image:
+      'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80',
+  },
+
+  // Study & Desk Gear (categoryId: '6')
+  {
+    id: '11',
+    categoryId: '6',
     name: 'Foldable Aluminum Laptop Stand',
     price: 499,
-    quantity: '1 Stand',
-    image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=400&q=80',
+    quantity: '1 Unit • Ventilated',
+    image:
+      'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '12',
+    categoryId: '6',
+    name: 'Clip-On LED Reading Lamp',
+    price: 279,
+    quantity: 'USB Rechargeable',
+    image:
+      'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '13',
+    categoryId: '6',
+    name: 'Braided USB-C Fast Cable',
+    price: 149,
+    quantity: '1.5 m • 60W Nylon',
+    image:
+      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80',
   },
 
-  // Room Essentials (cat-room)
+  // Room Essentials (categoryId: '7')
   {
-    id: 'prod-501',
-    categoryId: 'cat-room',
-    name: '4-Socket Surge Protector Extension Strip',
-    price: 450,
-    quantity: '2m Cord',
-    image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80',
+    id: '14',
+    categoryId: '7',
+    name: '4-Socket Spike Guard Extension',
+    price: 399,
+    quantity: '2 m Cord • Surge Protected',
+    image:
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'prod-502',
-    categoryId: 'cat-room',
-    name: 'Heavy-Duty Adhesive Wall Hooks',
-    price: 99,
-    quantity: 'Set of 6',
-    image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=400&q=80',
+    id: '15',
+    categoryId: '7',
+    name: 'Microfiber Quick-Dry Towel',
+    price: 220,
+    quantity: '70 x 140 cm • Navy',
+    image:
+      'https://images.unsplash.com/photo-1616627561839-074385245ff6?auto=format&fit=crop&w=800&q=80',
+  },
+  {
+    id: '16',
+    categoryId: '7',
+    name: 'Collapsible Desk Organizer Bin',
+    price: 175,
+    quantity: 'Medium • Fabric',
+    image:
+      'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=800&q=80',
   },
 
-  // Lab & Exam Kit (cat-lab)
+  // Lab & Exam Kit (categoryId: '8')
   {
-    id: 'prod-601',
-    categoryId: 'cat-lab',
-    name: 'Scientific Engineering Calculator',
-    price: 699,
-    quantity: '1 Unit',
-    image: 'https://images.unsplash.com/photo-1587145820266-a5951ee6f620?w=400&q=80',
+    id: '17',
+    categoryId: '8',
+    name: 'Scientific Calculator FX-991',
+    price: 899,
+    quantity: '417 Functions • Exam Approved',
+    image:
+      'https://images.unsplash.com/photo-1587145820266-a5951ee6f620?auto=format&fit=crop&w=800&q=80',
   },
   {
-    id: 'prod-602',
-    categoryId: 'cat-lab',
-    name: 'Transparent Exam Clipboard & Pouch Set',
-    price: 140,
-    quantity: '2-Piece Set',
-    image: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400&q=80',
+    id: '18',
+    categoryId: '8',
+    name: 'Clear Exam Clipboard & Pouch',
+    price: 85,
+    quantity: 'A4 Transparent Set',
+    image:
+      'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&w=800&q=80',
   },
 ];
