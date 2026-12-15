@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Product } from '../data/products';
+import { Product } from '../types/product';
 
 type ProductCardProps = {
   product: Product;

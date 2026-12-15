@@ -1,78 +1,209 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
-  FlatList,
+  ActivityIndicator,
+  Pressable,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import { ProductCard } from '../../components/ProductCard';
-import { CATEGORIES } from '../../data/categories';
-import { PRODUCTS, Product } from '../../data/products';
+import { Category } from '../../types/category';
+import { Product } from '../../types/product';
 
-export default function CategoryDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const category = CATEGORIES.find((item) => item.id === id);
-  const categoryProducts = PRODUCTS.filter(
-    (product) => product.categoryId === id
-  );
+export default function CategoryScreen() {
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const router = useRouter();
+  const categoryId = Array.isArray(id) ? id[0] : id;
 
-  const handleAddProduct = (product: Product) => {
-    Alert.alert(
-      'Cart Coming Soon',
-      `"${product.name}" (₹${product.price}) selected. Shopping cart checkout is not part of this milestone.`
-    );
+  const [category, setCategory] = useState<Category | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [addedItemName, setAddedItemName] = useState<string | null>(null);
+
+  const handleAddToCart = (product: Product) => {
+    setAddedItemName(product.name);
   };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchCategoryAndProducts() {
+      if (!categoryId || !/^\d+$/.test(categoryId)) {
+        if (isMounted) {
+          setNotFound(true);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (supabaseConfigError || !supabase) {
+        if (isMounted) {
+          setErrorMessage(supabaseConfigError ?? 'Supabase client unavailable.');
+          setLoading(false);
+        }
+        return;
+      }
+
+      setLoading(true);
+      setErrorMessage(null);
+      setNotFound(false);
+
+      const numericCategoryId = Number(categoryId);
+
+      const [categoryRes, productsRes] = await Promise.all([
+        supabase
+          .from('category')
+          .select('id, name, image')
+          .eq('id', numericCategoryId)
+          .maybeSingle(),
+        supabase
+          .from('products')
+          .select('id, category_id, name, price, quantity, image')
+          .eq('category_id', numericCategoryId)
+          .eq('is_available', true)
+          .order('id', { ascending: true }),
+      ]);
+
+      if (!isMounted) return;
+
+      if (categoryRes.error || productsRes.error) {
+        setErrorMessage(
+          categoryRes.error?.message ??
+            productsRes.error?.message ??
+            'Failed to load category data.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      if (!categoryRes.data) {
+        setNotFound(true);
+        setCategory(null);
+        setProducts([]);
+        setLoading(false);
+        return;
+      }
+
+      setCategory({
+        id: String(categoryRes.data.id),
+        name: categoryRes.data.name,
+        image: categoryRes.data.image,
+      });
+
+      const normalizedProducts: Product[] = (productsRes.data ?? []).map(
+        (row) => ({
+          id: String(row.id),
+          categoryId: String(row.category_id),
+          name: row.name,
+          price: Number(row.price),
+          quantity: row.quantity ?? '',
+          image: row.image,
+        })
+      );
+
+      setProducts(normalizedProducts);
+      setLoading(false);
+    }
+
+    fetchCategoryAndProducts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [categoryId]);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centeredBox}>
+          <ActivityIndicator size="large" color="#1D4ED8" />
+          <Text style={styles.stateText}>Loading category items...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centeredBox}>
+          <Text style={styles.errorTitle}>Unable to load products</Text>
+          <Text style={styles.errorBody}>{errorMessage}</Text>
+          <Pressable style={styles.backButton} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (notFound || !category) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centeredBox}>
+          <Text style={styles.emptyTitle}>Category not found</Text>
+          <Text style={styles.stateText}>
+            The category you requested does not exist or was removed.
+          </Text>
+          <Pressable style={styles.backButton} onPress={() => router.back()}>
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <Stack.Screen
-        options={{
-          title: category?.name ?? 'Category',
-          headerBackTitle: 'Home',
-        }}
-      />
-
-      {!category ? (
-        <View style={styles.centerContainer}>
-          <Text style={styles.errorTitle}>Category not found</Text>
-          <Text style={styles.errorSubtitle}>
-            No campus category matches ID "{id ?? 'unknown'}". Use the back
-            button to return to Home.
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.headerRow}>
+          <Pressable style={styles.headerBack} onPress={() => router.back()}>
+            <Text style={styles.headerBackText}>← Back</Text>
+          </Pressable>
+          <Text style={styles.itemCount}>
+            {products.length} {products.length === 1 ? 'item' : 'items'}
           </Text>
         </View>
-      ) : (
-        <FlatList
-          data={categoryProducts}
-          renderItem={({ item }) => (
-            <ProductCard product={item} onAdd={handleAddProduct} />
-          )}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          columnWrapperStyle={styles.columnWrapper}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            <View style={styles.headerBlock}>
-              <Text style={styles.categoryTitle}>{category.name}</Text>
-              <Text style={styles.countText}>
-                {categoryProducts.length}{' '}
-                {categoryProducts.length === 1 ? 'item' : 'items'} available
-              </Text>
-            </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No products yet</Text>
-              <Text style={styles.emptySubtitle}>
-                {category.name} currently has 0 items stocked. Check back soon
-                for new campus arrivals.
-              </Text>
-            </View>
-          }
-        />
-      )}
+
+        <Text style={styles.categoryTitle}>{category.name}</Text>
+        <Text style={styles.categorySubtitle}>
+          Available items in {category.name}
+        </Text>
+
+        {addedItemName && (
+          <View style={styles.addedBanner}>
+            <Text style={styles.addedBannerText}>
+              Added {addedItemName} to cart preview
+            </Text>
+          </View>
+        )}
+
+        {products.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={styles.emptyTitle}>No products available</Text>
+            <Text style={styles.stateText}>
+              There are currently no active items listed in this category.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAdd={handleAddToCart}
+              />
+            ))}
+            {products.length % 2 === 1 && <View style={styles.gridSpacer} />}
+          </View>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -82,44 +213,71 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  errorTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#DC2626',
-    marginBottom: 8,
-  },
-  errorSubtitle: {
-    fontSize: 15,
-    color: '#475569',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  listContent: {
+  scrollContent: {
     padding: 16,
   },
-  headerBlock: {
-    marginBottom: 16,
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  headerBack: {
+    backgroundColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  headerBackText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  itemCount: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#475569',
   },
   categoryTitle: {
     fontSize: 24,
     fontWeight: '800',
     color: '#0F172A',
-    marginBottom: 4,
   },
-  countText: {
-    fontSize: 14,
-    color: '#64748B',
+  categorySubtitle: {
+    fontSize: 13,
+    color: '#475569',
+    marginTop: 2,
+    marginBottom: 16,
   },
-  columnWrapper: {
+  addedBanner: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 14,
+  },
+  addedBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#166534',
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
-  emptyContainer: {
+  gridSpacer: {
+    width: '48%',
+  },
+  centeredBox: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  emptyBox: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
@@ -129,15 +287,39 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
     color: '#0F172A',
     marginBottom: 6,
   },
-  emptySubtitle: {
-    fontSize: 14,
+  stateText: {
+    fontSize: 13,
     color: '#475569',
     textAlign: 'center',
-    lineHeight: 20,
+    marginTop: 6,
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#B91C1C',
+    marginBottom: 4,
+  },
+  errorBody: {
+    fontSize: 13,
+    color: '#991B1B',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  backButton: {
+    marginTop: 14,
+    backgroundColor: '#1D4ED8',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
