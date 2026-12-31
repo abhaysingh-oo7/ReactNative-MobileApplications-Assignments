@@ -90,9 +90,9 @@ export default function HomeScreen() {
           </View>
           <Pressable
             style={styles.badge}
-            onPress={() => router.push('/signup' as any)}
+            onPress={() => router.push('/profile' as any)}
             accessibilityRole="button"
-            accessibilityLabel="Open account sign up or sign in"
+            accessibilityLabel="Open account profile"
           >
             <Text style={styles.badgeText}>Account</Text>
           </Pressable>
