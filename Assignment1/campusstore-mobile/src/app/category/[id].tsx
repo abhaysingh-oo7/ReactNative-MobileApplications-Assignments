@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { supabase, supabaseConfigError } from '../../../utils/supabase';
+import { FloatingCartBar } from '../../components/FloatingCartBar';
 import { ProductCard } from '../../components/ProductCard';
 import { useCart } from '../../context/CartContext';
 import { Category } from '../../types/category';
@@ -26,11 +27,7 @@ export default function CategoryScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  const { addToCart, cartItems } = useCart();
-  const totalSelectedUnits = cartItems.reduce(
-    (sum, item) => sum + item.count,
-    0
-  );
+  const { totalItems } = useCart();
 
   useEffect(() => {
     let isMounted = true;
@@ -163,7 +160,12 @@ export default function CategoryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithBar,
+        ]}
+      >
         <View style={styles.headerRow}>
           <Pressable style={styles.headerBack} onPress={() => router.back()}>
             <Text style={styles.headerBackText}>← Back</Text>
@@ -177,14 +179,6 @@ export default function CategoryScreen() {
         <Text style={styles.categorySubtitle}>
           Available items in {category.name}
         </Text>
-
-        <View style={styles.cartTestBadge}>
-          <Text style={styles.cartTestText}>
-            Cart Test: {totalSelectedUnits} unit
-            {totalSelectedUnits === 1 ? '' : 's'} ({cartItems.length} row
-            {cartItems.length === 1 ? '' : 's'})
-          </Text>
-        </View>
 
         {products.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -202,6 +196,8 @@ export default function CategoryScreen() {
           </View>
         )}
       </ScrollView>
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -213,6 +209,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
+  },
+  scrollContentWithBar: {
+    paddingBottom: 96,
   },
   headerRow: {
     flexDirection: 'row',
@@ -246,20 +245,6 @@ const styles = StyleSheet.create({
     color: '#475569',
     marginTop: 2,
     marginBottom: 16,
-  },
-  cartTestBadge: {
-    backgroundColor: '#DBEAFE',
-    borderWidth: 1,
-    borderColor: '#93C5FD',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 14,
-  },
-  cartTestText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1E40AF',
   },
   grid: {
     flexDirection: 'row',

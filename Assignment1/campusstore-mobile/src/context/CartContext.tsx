@@ -4,6 +4,8 @@ import { Product } from '../types/product';
 
 type CartContextValue = {
   cartItems: CartItem[];
+  totalItems: number;
+  totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
@@ -54,9 +56,23 @@ export function CartProvider({ children }: CartProviderProps) {
     return found ? found.count : 0;
   };
 
+  // Derived totals — never stored in separate state
+  const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
+  const totalAmount = cartItems.reduce(
+    (sum, item) => sum + item.product.price * item.count,
+    0
+  );
+
   return (
     <CartContext.Provider
-      value={{ cartItems, addToCart, decrementQuantity, getProductCount }}
+      value={{
+        cartItems,
+        totalItems,
+        totalAmount,
+        addToCart,
+        decrementQuantity,
+        getProductCount,
+      }}
     >
       {children}
     </CartContext.Provider>

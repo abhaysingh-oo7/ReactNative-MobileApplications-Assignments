@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import { CategoryCard } from '../../components/CategoryCard';
+import { FloatingCartBar } from '../../components/FloatingCartBar';
+import { useCart } from '../../context/CartContext';
 import { Category } from '../../types/category';
 
 export default function HomeScreen() {
@@ -20,6 +22,7 @@ export default function HomeScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { totalItems } = useCart();
 
   useEffect(() => {
     let isMounted = true;
@@ -73,7 +76,12 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithBar,
+        ]}
+      >
         {/* Header */}
         <View style={styles.header}>
           <View>
@@ -145,6 +153,8 @@ export default function HomeScreen() {
           </View>
         )}
       </ScrollView>
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -156,6 +166,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
+  },
+  scrollContentWithBar: {
+    paddingBottom: 96,
   },
   header: {
     flexDirection: 'row',
