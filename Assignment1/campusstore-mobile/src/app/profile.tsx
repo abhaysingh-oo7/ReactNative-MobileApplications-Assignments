@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { supabase, supabaseConfigError } from '../../utils/supabase';
+import { useCart } from '../context/CartContext';
 
 type ProfileData = {
   fullName: string;
@@ -47,113 +48,153 @@ function formatCreatedAt(rawDate?: string): string {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { clearCart } = useCart();
+
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ScreenError | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const handleRetry = useCallback(() => {
     setAttempt((prev) => prev + 1);
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
+  // Re-check session whenever this screen gains focus (Back / deep link)
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-    async function loadProfile() {
-      setLoading(true);
-      setError(null);
+      async function loadProfile() {
+        setLoading(true);
+        setError(null);
+        setSignOutError(null);
 
-      if (supabaseConfigError || !supabase) {
-        if (isMounted) {
+        if (supabaseConfigError || !supabase) {
+          if (isActive) {
+            setProfile(null);
+            setError({
+              type: 'config',
+              message:
+                supabaseConfigError ??
+                'Authentication client is not configured.',
+            });
+            setLoading(false);
+          }
+          return;
+        }
+
+        try {
+          const { data: sessionData, error: sessionError } =
+            await supabase.auth.getSession();
+
+          if (!isActive) return;
+
+          if (sessionError) {
+            setProfile(null);
+            setError({
+              type: 'auth',
+              message:
+                'Your session could not be verified. Please sign in again.',
+            });
+            setLoading(false);
+            return;
+          }
+
+          if (!sessionData.session) {
+            setProfile(null);
+            router.replace('/signup' as any);
+            return;
+          }
+
+          const { data: userData, error: userError } =
+            await supabase.auth.getUser();
+
+          if (!isActive) return;
+
+          if (userError || !userData.user) {
+            setProfile(null);
+            const isNetwork =
+              userError?.message?.toLowerCase().includes('network') ||
+              userError?.message?.toLowerCase().includes('fetch');
+
+            setError({
+              type: isNetwork ? 'network' : 'auth',
+              message: isNetwork
+                ? 'Unable to reach the server. Check your internet connection and retry.'
+                : 'Your session has expired or is invalid. Please sign in again.',
+            });
+            setLoading(false);
+            return;
+          }
+
+          const user = userData.user;
+          const rawFullName =
+            typeof user.user_metadata?.full_name === 'string'
+              ? user.user_metadata.full_name.trim()
+              : '';
+          const email = user.email ?? 'No email available';
+          const displayName = rawFullName || 'CampusStore Student';
+
+          setProfile({
+            fullName: displayName,
+            email,
+            initials: getInitials(rawFullName, email),
+            createdAt: formatCreatedAt(user.created_at),
+          });
+          setLoading(false);
+        } catch {
+          if (!isActive) return;
           setProfile(null);
           setError({
-            type: 'config',
+            type: 'network',
             message:
-              supabaseConfigError ??
-              'Authentication client is not configured.',
+              'Network error while loading your profile. Check your connection and try again.',
           });
           setLoading(false);
         }
+      }
+
+      loadProfile();
+
+      return () => {
+        isActive = false;
+      };
+    }, [router, attempt])
+  );
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+
+    if (!supabase) {
+      setSignOutError('Authentication client is unavailable.');
+      return;
+    }
+
+    setSigningOut(true);
+    setSignOutError(null);
+
+    try {
+      const { error: signOutErr } = await supabase.auth.signOut({
+        scope: 'local',
+      });
+
+      if (signOutErr) {
+        setSignOutError(signOutErr.message);
         return;
       }
 
-      try {
-        const { data: sessionData, error: sessionError } =
-          await supabase.auth.getSession();
-
-        if (!isMounted) return;
-
-        if (sessionError) {
-          setProfile(null);
-          setError({
-            type: 'auth',
-            message: 'Your session could not be verified. Please sign in again.',
-          });
-          setLoading(false);
-          return;
-        }
-
-        if (!sessionData.session) {
-          setProfile(null);
-          router.replace('/signup' as any);
-          return;
-        }
-
-        // Fetch server-confirmed user after verifying local session exists
-        const { data: userData, error: userError } =
-          await supabase.auth.getUser();
-
-        if (!isMounted) return;
-
-        if (userError || !userData.user) {
-          setProfile(null);
-          const isNetwork =
-            userError?.message?.toLowerCase().includes('network') ||
-            userError?.message?.toLowerCase().includes('fetch');
-
-          setError({
-            type: isNetwork ? 'network' : 'auth',
-            message: isNetwork
-              ? 'Unable to reach the server. Check your internet connection and retry.'
-              : 'Your session has expired or is invalid. Please sign in again.',
-          });
-          setLoading(false);
-          return;
-        }
-
-        const user = userData.user;
-        const rawFullName =
-          typeof user.user_metadata?.full_name === 'string'
-            ? user.user_metadata.full_name.trim()
-            : '';
-        const email = user.email ?? 'No email available';
-        const displayName = rawFullName || 'CampusStore Student';
-
-        setProfile({
-          fullName: displayName,
-          email,
-          initials: getInitials(rawFullName, email),
-          createdAt: formatCreatedAt(user.created_at),
-        });
-        setLoading(false);
-      } catch {
-        if (!isMounted) return;
-        setProfile(null);
-        setError({
-          type: 'network',
-          message:
-            'Network error while loading your profile. Check your connection and try again.',
-        });
-        setLoading(false);
-      }
+      // Clear both profile state and in-memory cart to isolate accounts
+      setProfile(null);
+      clearCart();
+      router.replace('/signup' as any);
+    } catch {
+      setSignOutError('Unable to sign out right now. Please try again.');
+    } finally {
+      setSigningOut(false);
     }
-
-    loadProfile();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [router, attempt]);
+  };
 
   if (loading) {
     return (
@@ -241,17 +282,50 @@ export default function ProfileScreen() {
 
         <Text style={styles.note}>
           Note: Profile metadata is used for display only, never for
-          authorization or permissions.
+          authorization. Session persistence uses AsyncStorage (classroom setup
+          only — not a complete production security solution) and is separate
+          from the in-memory shopping cart.
         </Text>
 
-        <Pressable
-          style={styles.primaryBtn}
-          onPress={() => router.replace('/' as any)}
-          accessibilityRole="button"
-          accessibilityLabel="Return to home catalogue"
-        >
-          <Text style={styles.primaryBtnText}>Back to Home</Text>
-        </Pressable>
+        {signOutError && (
+          <View
+            style={styles.signOutErrorBox}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            <Text style={styles.signOutErrorText}>{signOutError}</Text>
+          </View>
+        )}
+
+        <View style={styles.actions}>
+          <Pressable
+            style={styles.primaryBtn}
+            onPress={() => router.replace('/' as any)}
+            disabled={signingOut}
+            accessibilityRole="button"
+            accessibilityLabel="Return to home catalogue"
+          >
+            <Text style={styles.primaryBtnText}>Back to Home</Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.signOutBtn,
+              signingOut && styles.signOutBtnDisabled,
+            ]}
+            onPress={handleSignOut}
+            disabled={signingOut}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: signingOut, busy: signingOut }}
+            accessibilityLabel="Sign out of CampusStore"
+          >
+            {signingOut ? (
+              <ActivityIndicator color="#B91C1C" />
+            ) : (
+              <Text style={styles.signOutBtnText}>Sign Out</Text>
+            )}
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -358,13 +432,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#64748B',
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
     lineHeight: 18,
+  },
+  signOutErrorBox: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 14,
+  },
+  signOutErrorText: {
+    color: '#B91C1C',
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  actions: {
+    gap: 12,
   },
   primaryBtn: {
     backgroundColor: '#1D4ED8',
     paddingHorizontal: 22,
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: 10,
     alignItems: 'center',
   },
@@ -382,6 +473,22 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  signOutBtn: {
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingVertical: 13,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  signOutBtnDisabled: {
+    opacity: 0.7,
+  },
+  signOutBtnText: {
+    color: '#B91C1C',
     fontSize: 14,
     fontWeight: '700',
   },
