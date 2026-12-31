@@ -13,6 +13,10 @@ export default function RootLayout() {
           name="order-confirmed"
           options={{ title: 'Order Confirmed', headerBackVisible: false }}
         />
+        <Stack.Screen
+          name="signup"
+          options={{ title: 'Account', headerShown: false }}
+        />
       </Stack>
     </CartProvider>
   );

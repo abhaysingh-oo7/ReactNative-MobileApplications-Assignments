@@ -88,9 +88,14 @@ export default function HomeScreen() {
             <Text style={styles.brandTitle}>CampusStore</Text>
             <Text style={styles.subtitle}>Ready for your next class</Text>
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>North Campus</Text>
-          </View>
+          <Pressable
+            style={styles.badge}
+            onPress={() => router.push('/signup' as any)}
+            accessibilityRole="button"
+            accessibilityLabel="Open account sign up or sign in"
+          >
+            <Text style={styles.badgeText}>Account</Text>
+          </Pressable>
         </View>
 
         {/* Controlled Search Input */}
