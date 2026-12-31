@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { supabase, supabaseConfigError } from '../../../utils/supabase';
 import { ProductCard } from '../../components/ProductCard';
+import { useCart } from '../../context/CartContext';
 import { Category } from '../../types/category';
 import { Product } from '../../types/product';
 
@@ -24,11 +25,12 @@ export default function CategoryScreen() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [addedItemName, setAddedItemName] = useState<string | null>(null);
 
-  const handleAddToCart = (product: Product) => {
-    setAddedItemName(product.name);
-  };
+  const { addToCart, cartItems } = useCart();
+  const totalSelectedUnits = cartItems.reduce(
+    (sum, item) => sum + item.count,
+    0
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -176,13 +178,13 @@ export default function CategoryScreen() {
           Available items in {category.name}
         </Text>
 
-        {addedItemName && (
-          <View style={styles.addedBanner}>
-            <Text style={styles.addedBannerText}>
-              Added {addedItemName} to cart preview
-            </Text>
-          </View>
-        )}
+        <View style={styles.cartTestBadge}>
+          <Text style={styles.cartTestText}>
+            Cart Test: {totalSelectedUnits} unit
+            {totalSelectedUnits === 1 ? '' : 's'} ({cartItems.length} row
+            {cartItems.length === 1 ? '' : 's'})
+          </Text>
+        </View>
 
         {products.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -197,7 +199,7 @@ export default function CategoryScreen() {
               <ProductCard
                 key={product.id}
                 product={product}
-                onAdd={handleAddToCart}
+                onAdd={addToCart}
               />
             ))}
             {products.length % 2 === 1 && <View style={styles.gridSpacer} />}
@@ -249,19 +251,19 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginBottom: 16,
   },
-  addedBanner: {
-    backgroundColor: '#DCFCE7',
+  cartTestBadge: {
+    backgroundColor: '#DBEAFE',
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: '#93C5FD',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginBottom: 14,
   },
-  addedBannerText: {
+  cartTestText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#166534',
+    fontWeight: '700',
+    color: '#1E40AF',
   },
   grid: {
     flexDirection: 'row',
