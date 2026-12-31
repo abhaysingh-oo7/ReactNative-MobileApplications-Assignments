@@ -8,6 +8,8 @@ type CartContextValue = {
   totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
+  removeFromCart: (productId: string) => void;
+  clearCart: () => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -38,7 +40,7 @@ export function CartProvider({ children }: CartProviderProps) {
     setCartItems((prevItems) => {
       const existing = prevItems.find((item) => item.product.id === productId);
       if (!existing) {
-        return prevItems; // Unknown ID is a no-op
+        return prevItems;
       }
       if (existing.count <= 1) {
         return prevItems.filter((item) => item.product.id !== productId);
@@ -49,6 +51,16 @@ export function CartProvider({ children }: CartProviderProps) {
           : item
       );
     });
+  };
+
+  const removeFromCart = (productId: string) => {
+    setCartItems((prevItems) =>
+      prevItems.filter((item) => item.product.id !== productId)
+    );
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
   };
 
   const getProductCount = (productId: string) => {
@@ -71,6 +83,8 @@ export function CartProvider({ children }: CartProviderProps) {
         totalAmount,
         addToCart,
         decrementQuantity,
+        removeFromCart,
+        clearCart,
         getProductCount,
       }}
     >
