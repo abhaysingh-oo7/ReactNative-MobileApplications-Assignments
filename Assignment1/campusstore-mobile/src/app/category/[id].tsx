@@ -196,11 +196,7 @@ export default function CategoryScreen() {
         ) : (
           <View style={styles.grid}>
             {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onAdd={addToCart}
-              />
+              <ProductCard key={product.id} product={product} />
             ))}
             {products.length % 2 === 1 && <View style={styles.gridSpacer} />}
           </View>
