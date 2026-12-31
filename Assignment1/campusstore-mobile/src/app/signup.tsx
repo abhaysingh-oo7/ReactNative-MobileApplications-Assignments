@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { supabase, supabaseConfigError } from '../../utils/supabase';
 
 type AuthMode = 'signup' | 'signin';
 
@@ -25,26 +27,26 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [localSuccessMessage, setLocalSuccessMessage] = useState<string | null>(
-    null
-  );
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   const isSignup = mode === 'signup';
 
   const handleModeSwitch = (nextMode: AuthMode) => {
-    if (nextMode === mode) return;
+    if (nextMode === mode || submitting) return;
     setMode(nextMode);
-    // Reset password fields and messages when toggling modes
     setPassword('');
     setConfirmPassword('');
     setErrorMessage(null);
-    setLocalSuccessMessage(null);
+    setInfoMessage(null);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return; // Block duplicate presses
+
     setErrorMessage(null);
-    setLocalSuccessMessage(null);
+    setInfoMessage(null);
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -64,7 +66,6 @@ export default function SignupScreen() {
       return;
     }
 
-    // Never trim or alter passwords
     if (!password) {
       setErrorMessage('Please enter your password.');
       return;
@@ -80,12 +81,70 @@ export default function SignupScreen() {
       return;
     }
 
-    // A16: local non-sensitive message only — no real authentication yet
-    setLocalSuccessMessage(
-      isSignup
-        ? `Sign-up form validated for ${trimmedEmail}. (Supabase Auth connects in A17.)`
-        : `Sign-in form validated for ${trimmedEmail}. (Supabase Auth connects in A17.)`
-    );
+    if (supabaseConfigError || !supabase) {
+      setErrorMessage(
+        supabaseConfigError ?? 'Authentication service is unavailable.'
+      );
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      if (isSignup) {
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            data: { full_name: trimmedName },
+          },
+        });
+
+        if (error) {
+          setErrorMessage(error.message);
+          return;
+        }
+
+        // Only treat a real session as signed in
+        if (data.session) {
+          setPassword('');
+          setConfirmPassword('');
+          router.replace('/profile' as any);
+          return;
+        }
+
+        // User created, but no session (e.g. email confirmation required)
+        setPassword('');
+        setConfirmPassword('');
+        setInfoMessage(
+          'Account created! Please check your email to confirm your account before signing in.'
+        );
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+
+        if (error) {
+          setErrorMessage(error.message);
+          return;
+        }
+
+        if (data.session) {
+          setPassword('');
+          router.replace('/profile' as any);
+          return;
+        }
+
+        setErrorMessage('Unable to start a session. Please try again.');
+      }
+    } catch {
+      setErrorMessage(
+        'Network error. Please check your connection and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -101,6 +160,7 @@ export default function SignupScreen() {
           <Pressable
             style={styles.backButton}
             onPress={() => router.back()}
+            disabled={submitting}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
@@ -121,8 +181,9 @@ export default function SignupScreen() {
             <Pressable
               style={[styles.modeTab, isSignup && styles.modeTabActive]}
               onPress={() => handleModeSwitch('signup')}
+              disabled={submitting}
               accessibilityRole="button"
-              accessibilityState={{ selected: isSignup }}
+              accessibilityState={{ selected: isSignup, disabled: submitting }}
             >
               <Text
                 style={[styles.modeText, isSignup && styles.modeTextActive]}
@@ -134,8 +195,9 @@ export default function SignupScreen() {
             <Pressable
               style={[styles.modeTab, !isSignup && styles.modeTabActive]}
               onPress={() => handleModeSwitch('signin')}
+              disabled={submitting}
               accessibilityRole="button"
-              accessibilityState={{ selected: !isSignup }}
+              accessibilityState={{ selected: !isSignup, disabled: submitting }}
             >
               <Text
                 style={[styles.modeText, !isSignup && styles.modeTextActive]}
@@ -158,6 +220,7 @@ export default function SignupScreen() {
                   placeholderTextColor="#94A3B8"
                   autoCapitalize="words"
                   autoCorrect={false}
+                  editable={!submitting}
                   accessibilityLabel="Full Name"
                 />
               </View>
@@ -174,6 +237,7 @@ export default function SignupScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
+                editable={!submitting}
                 accessibilityLabel="Email address"
               />
             </View>
@@ -191,6 +255,7 @@ export default function SignupScreen() {
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
+                editable={!submitting}
                 accessibilityLabel="Password"
               />
             </View>
@@ -207,6 +272,7 @@ export default function SignupScreen() {
                   secureTextEntry
                   autoCapitalize="none"
                   autoCorrect={false}
+                  editable={!submitting}
                   accessibilityLabel="Confirm Password"
                 />
               </View>
@@ -222,25 +288,33 @@ export default function SignupScreen() {
               </View>
             )}
 
-            {localSuccessMessage && (
+            {infoMessage && (
               <View
-                style={styles.successBox}
+                style={styles.infoBox}
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite"
               >
-                <Text style={styles.successText}>{localSuccessMessage}</Text>
+                <Text style={styles.infoText}>{infoMessage}</Text>
               </View>
             )}
 
             <Pressable
-              style={styles.submitBtn}
+              style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={handleSubmit}
+              disabled={submitting}
               accessibilityRole="button"
-              accessibilityLabel={isSignup ? 'Submit sign up form' : 'Submit sign in form'}
+              accessibilityState={{ disabled: submitting, busy: submitting }}
+              accessibilityLabel={
+                isSignup ? 'Submit sign up form' : 'Submit sign in form'
+              }
             >
-              <Text style={styles.submitBtnText}>
-                {isSignup ? 'Create Account' : 'Sign In'}
-              </Text>
+              {submitting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.submitBtnText}>
+                  {isSignup ? 'Create Account' : 'Sign In'}
+                </Text>
+              )}
             </Pressable>
           </View>
         </ScrollView>
@@ -342,15 +416,15 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  successBox: {
-    backgroundColor: '#F0FDF4',
+  infoBox: {
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#BFDBFE',
     borderRadius: 10,
     padding: 12,
   },
-  successText: {
-    color: '#15803D',
+  infoText: {
+    color: '#1E40AF',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -360,6 +434,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 6,
+  },
+  submitBtnDisabled: {
+    opacity: 0.7,
   },
   submitBtnText: {
     color: '#FFFFFF',
